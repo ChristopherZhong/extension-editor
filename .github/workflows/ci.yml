@@ -11,8 +11,29 @@ permissions:
   contents: read
 
 jobs:
-  compile-test-build:
-    name: Compile, test, and build
+  build:
+    name: Build (${{ matrix.browser }})
+    needs: compile-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          cache: npm
+          node-version: 26.15.0
+      - name: Install dependencies
+        run: npm ci
+      - name: Build ${{ matrix.browser }} extension
+        run: npm run build:${{ matrix.browser }}
+
+  compile-test:
+    name: Compile and test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,7 +49,3 @@ jobs:
         run: npm run compile
       - name: Run unit tests
         run: npm run test
-      - name: Build Chrome extension
-        run: npm run build:chrome
-      - name: Build Firefox extension
-        run: npm run build:firefox
