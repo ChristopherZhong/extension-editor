@@ -49,3 +49,5 @@ jobs:
         run: npm run compile
       - name: Run unit tests
         run: npm run test
+      - name: Check release notes generation
+        run: npm run check:release-notes

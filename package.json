@@ -15,6 +15,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:release-notes": "node scripts/check-release-notes.mjs",
     "prepare": "husky"
   },
   "dependencies": {
