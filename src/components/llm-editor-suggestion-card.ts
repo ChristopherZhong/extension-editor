@@ -1,12 +1,13 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { Suggestion, ToneType } from '../types/llm';
+import { Suggestion } from '../llm/types/suggestion.interface';
+import { ToneType } from '../llm/types/tone-type';
 
 @customElement('llm-editor-suggestion-card')
 export class LlmEditorSuggestionCard extends LitElement {
-  @property({ type: Array }) suggestions: Suggestion[] = [];
   @property({ type: Boolean }) loading = false;
   @property({ type: String }) statusMessage = '';
+  @property({ type: Array }) suggestions: Suggestion[] = [];
 
   static styles = css`
     :host {
@@ -169,21 +170,6 @@ export class LlmEditorSuggestionCard extends LitElement {
     `;
   }
 
-  private _renderSuggestion(s: Suggestion) {
-    return html`
-      <div class="suggestion-item">
-        <div>
-          <span class="orig-text">${s.originalText}</span>
-          <span class="sug-text">➔ ${s.suggestedText}</span>
-        </div>
-        <div class="explanation">${s.explanation}</div>
-        <div class="actions">
-          <button class="accept-btn" @click=${() => this._accept(s)}>Accept</button>
-        </div>
-      </div>
-    `;
-  }
-
   private _accept(suggestion: Suggestion) {
     this.dispatchEvent(new CustomEvent('accept-suggestion', {
       detail: { suggestion },
@@ -202,5 +188,20 @@ export class LlmEditorSuggestionCard extends LitElement {
 
   private _close() {
     this.dispatchEvent(new CustomEvent('close-card', { bubbles: true, composed: true }));
+  }
+
+  private _renderSuggestion(s: Suggestion) {
+    return html`
+      <div class="suggestion-item">
+        <div>
+          <span class="orig-text">${s.original.text}</span>
+          <span class="sug-text">➔ ${s.suggested.text}</span>
+        </div>
+        <div class="explanation">${s.explanation}</div>
+        <div class="actions">
+          <button class="accept-btn" @click=${() => this._accept(s)}>Accept</button>
+        </div>
+      </div>
+    `;
   }
 }

@@ -1,19 +1,20 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { HealthCheckResult } from '../llm/types/health-check-result.interface';
+import { ProviderConfig } from '../llm/types/provider-config.interface';
 import { ExtensionSettings, MessageResponse } from '../types/messaging';
-import { ProviderConfig } from '../types/llm';
 
 @customElement('llm-editor-options')
 export class LlmEditorOptions extends LitElement {
-  @state() private settings?: ExtensionSettings;
-  @state() private availableModels: string[] = [];
   @state() private activeProviderId = 'ollama';
+  @state() private availableModels: string[] = [];
   @state() private baseUrl = 'http://localhost:11434';
-  @state() private selectedModel = 'llama3.2';
   @state() private customPrompt = '';
   @state() private healthStatus = '';
   @state() private healthSuccess = false;
   @state() private isSaving = false;
+  @state() private selectedModel = 'llama3.2';
+  @state() private settings?: ExtensionSettings;
 
   static styles = css`
     :host {
@@ -125,6 +126,21 @@ export class LlmEditorOptions extends LitElement {
     await this.fetchModels();
   }
 
+  private async fetchModels() {
+    try {
+      const res: MessageResponse<string[]> = await chrome.runtime.sendMessage({
+        type: 'LIST_MODELS',
+        baseUrl: this.baseUrl,
+        providerId: this.activeProviderId
+      });
+      if (res && res.success && res.data) {
+        this.availableModels = res.data;
+      }
+    } catch (err) {
+      console.error('Failed to fetch models:', err);
+    }
+  }
+
   private async loadSettings() {
     try {
       const res: MessageResponse<ExtensionSettings> = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
@@ -141,52 +157,14 @@ export class LlmEditorOptions extends LitElement {
     }
   }
 
-  private async fetchModels() {
-    try {
-      const res: MessageResponse<string[]> = await chrome.runtime.sendMessage({
-        type: 'LIST_MODELS',
-        providerId: this.activeProviderId,
-        baseUrl: this.baseUrl
-      });
-      if (res && res.success && res.data) {
-        this.availableModels = res.data;
-      }
-    } catch (err) {
-      console.error('Failed to fetch models:', err);
-    }
-  }
-
-  private async testConnection() {
-    this.healthStatus = 'Testing connection...';
-    try {
-      const res: MessageResponse = await chrome.runtime.sendMessage({
-        type: 'HEALTH_CHECK',
-        providerId: this.activeProviderId,
-        baseUrl: this.baseUrl
-      });
-
-      if (res && res.success && res.data && res.data.isAvailable) {
-        this.healthSuccess = true;
-        this.healthStatus = 'Connection successful! Ollama is reachable.';
-        await this.fetchModels();
-      } else {
-        this.healthSuccess = false;
-        this.healthStatus = res?.data?.message || res?.error || 'Connection failed.';
-      }
-    } catch (err: any) {
-      this.healthSuccess = false;
-      this.healthStatus = 'Connection failed.';
-    }
-  }
-
   private async saveSettings() {
     this.isSaving = true;
     const providerConfig: ProviderConfig = {
-      id: this.activeProviderId,
-      name: 'Ollama (Local LLM)',
       baseUrl: this.baseUrl,
+      customSystemPrompt: this.customPrompt,
+      id: this.activeProviderId,
       model: this.selectedModel,
-      customSystemPrompt: this.customPrompt
+      name: 'Ollama (Local LLM)'
     };
 
     try {
@@ -206,6 +184,29 @@ export class LlmEditorOptions extends LitElement {
       this.healthStatus = 'Failed to save settings.';
     } finally {
       this.isSaving = false;
+    }
+  }
+
+  private async testConnection() {
+    this.healthStatus = 'Testing connection...';
+    try {
+      const res: MessageResponse<HealthCheckResult> = await chrome.runtime.sendMessage({
+        type: 'HEALTH_CHECK',
+        baseUrl: this.baseUrl,
+        providerId: this.activeProviderId
+      });
+
+      if (res && res.success && res.data && res.data.isAvailable) {
+        this.healthSuccess = true;
+        this.healthStatus = 'Connection successful! Ollama is reachable.';
+        await this.fetchModels();
+      } else {
+        this.healthSuccess = false;
+        this.healthStatus = res?.data?.message || res?.error || 'Connection failed.';
+      }
+    } catch (err: any) {
+      this.healthSuccess = false;
+      this.healthStatus = 'Connection failed.';
     }
   }
 
