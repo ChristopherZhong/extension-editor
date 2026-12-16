@@ -30,6 +30,21 @@ jobs:
       - name: Build ${{ matrix.browser }} extension
         run: npm run build:${{ matrix.browser }}
 
+  ci-success:
+    name: CI success
+    if: always()
+    needs: [build, compile-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all jobs passed
+        run: |
+          if [ "${{ needs.build.result }}" != "success" ] || [ "${{ needs.compile-test.result }}" != "success" ]; then
+            echo "compile-test: ${{ needs.compile-test.result }}"
+            echo "build: ${{ needs.build.result }}"
+            exit 1
+          fi
+          echo "All CI jobs passed."
+
   compile-test:
     name: Compile and test
     runs-on: ubuntu-latest
