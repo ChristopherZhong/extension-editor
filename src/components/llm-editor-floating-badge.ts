@@ -4,9 +4,9 @@ import { customElement, property } from 'lit/decorators.js';
 @customElement('llm-editor-floating-badge')
 export class LlmEditorFloatingBadge extends LitElement {
   @property({ type: Number }) count = 0;
+  @property({ type: Boolean }) hasError = false;
   @property({ type: Boolean }) loading = false;
   @property({ type: String }) statusMessage = '';
-  @property({ type: Boolean }) hasError = false;
 
   static styles = css`
     :host {

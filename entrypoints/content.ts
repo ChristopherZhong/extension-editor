@@ -3,8 +3,10 @@ import '../src/components/llm-editor-floating-badge';
 import '../src/components/llm-editor-suggestion-card';
 import { LlmEditorFloatingBadge } from '../src/components/llm-editor-floating-badge';
 import { LlmEditorSuggestionCard } from '../src/components/llm-editor-suggestion-card';
+import { GrammarCheckResult } from '../src/llm/types/grammar-check-result.interface';
+import { Suggestion } from '../src/llm/types/suggestion.interface';
+import { ToneType } from '../src/llm/types/tone-type';
 import { ExtensionMessage, MessageResponse } from '../src/types/messaging';
-import { GrammarCheckResult, Suggestion, ToneType } from '../src/types/llm';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -14,6 +16,70 @@ export default defineContentScript({
     let cardElement: LlmEditorSuggestionCard | null = null;
     let currentSuggestions: Suggestion[] = [];
     let debounceTimer: any = null;
+
+    function applySuggestion(suggestion: Suggestion) {
+      if (!activeElement) return;
+      const text = getElementText(activeElement);
+      if (!text) return;
+
+      const updatedText = text.replace(suggestion.original.text, suggestion.suggested.text);
+      setElementText(activeElement, updatedText);
+
+      currentSuggestions = currentSuggestions.filter((item) => item.id !== suggestion.id);
+      if (badgeElement) badgeElement.count = currentSuggestions.length;
+      if (cardElement) cardElement.suggestions = currentSuggestions;
+
+      if (currentSuggestions.length === 0) {
+        hideCard();
+      }
+    }
+
+    async function applyToneRewrite(tone: ToneType) {
+      if (!activeElement) return;
+      const text = getElementText(activeElement);
+      if (!text) return;
+
+      if (cardElement) cardElement.loading = true;
+
+      try {
+        const response: MessageResponse<string> = await chrome.runtime.sendMessage({
+          type: 'REWRITE_TEXT',
+          text,
+          tone
+        });
+
+        if (cardElement) cardElement.loading = false;
+
+        if (response && response.success && response.data) {
+          setElementText(activeElement, response.data);
+          hideCard();
+          triggerGrammarCheck(activeElement);
+        } else if (cardElement) {
+          cardElement.statusMessage = response?.error || 'Rewrite failed';
+        }
+      } catch (error) {
+        if (cardElement) {
+          cardElement.loading = false;
+          cardElement.statusMessage = 'Failed to request rewrite';
+        }
+      }
+    }
+
+    function getElementText(element: HTMLElement): string {
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        return element.value;
+      }
+      return element.innerText || element.textContent || '';
+    }
+
+    function hideBadge() {
+      if (badgeElement) badgeElement.style.display = 'none';
+      hideCard();
+    }
+
+    function hideCard() {
+      if (cardElement) cardElement.style.display = 'none';
+    }
 
     function initBadge() {
       if (!badgeElement) {
@@ -67,13 +133,15 @@ export default defineContentScript({
       cardElement.style.display = 'block';
     }
 
-    function hideBadge() {
-      if (badgeElement) badgeElement.style.display = 'none';
-      hideCard();
-    }
-
-    function hideCard() {
-      if (cardElement) cardElement.style.display = 'none';
+    function setElementText(element: HTMLElement, newText: string) {
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        element.value = newText;
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+      } else if (element.isContentEditable) {
+        element.innerText = newText;
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
 
     function toggleSuggestionCard() {
@@ -86,24 +154,6 @@ export default defineContentScript({
       } else {
         cardElement.suggestions = currentSuggestions;
         positionCard(activeElement);
-      }
-    }
-
-    function getElementText(element: HTMLElement): string {
-      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-        return element.value;
-      }
-      return element.innerText || element.textContent || '';
-    }
-
-    function setElementText(element: HTMLElement, newText: string) {
-      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-        element.value = newText;
-        element.dispatchEvent(new Event('input', { bubbles: true }));
-        element.dispatchEvent(new Event('change', { bubbles: true }));
-      } else if (element.isContentEditable) {
-        element.innerText = newText;
-        element.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }
 
@@ -151,54 +201,6 @@ export default defineContentScript({
           badgeElement.loading = false;
           badgeElement.hasError = true;
           badgeElement.statusMessage = 'Failed to connect to background worker';
-        }
-      }
-    }
-
-    function applySuggestion(suggestion: Suggestion) {
-      if (!activeElement) return;
-      const text = getElementText(activeElement);
-      if (!text) return;
-
-      const updatedText = text.replace(suggestion.originalText, suggestion.suggestedText);
-      setElementText(activeElement, updatedText);
-
-      currentSuggestions = currentSuggestions.filter((item) => item.id !== suggestion.id);
-      if (badgeElement) badgeElement.count = currentSuggestions.length;
-      if (cardElement) cardElement.suggestions = currentSuggestions;
-
-      if (currentSuggestions.length === 0) {
-        hideCard();
-      }
-    }
-
-    async function applyToneRewrite(tone: ToneType) {
-      if (!activeElement) return;
-      const text = getElementText(activeElement);
-      if (!text) return;
-
-      if (cardElement) cardElement.loading = true;
-
-      try {
-        const response: MessageResponse<string> = await chrome.runtime.sendMessage({
-          type: 'REWRITE_TEXT',
-          text,
-          tone
-        });
-
-        if (cardElement) cardElement.loading = false;
-
-        if (response && response.success && response.data) {
-          setElementText(activeElement, response.data);
-          hideCard();
-          triggerGrammarCheck(activeElement);
-        } else if (cardElement) {
-          cardElement.statusMessage = response?.error || 'Rewrite failed';
-        }
-      } catch (error) {
-        if (cardElement) {
-          cardElement.loading = false;
-          cardElement.statusMessage = 'Failed to request rewrite';
         }
       }
     }

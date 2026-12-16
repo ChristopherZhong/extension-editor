@@ -1,18 +1,18 @@
 import { defineBackground } from 'wxt/utils/define-background';
-import { LLMProviderRegistry } from '../src/providers/llm-provider-registry';
-import { OllamaProvider } from '../src/providers/ollama-provider';
-import { getStoredSettings, saveStoredSettings } from '../src/utils/storage';
+import { LLMProviderRegistry } from '../src/llm/llm-provider.registry';
+import { OllamaProvider } from '../src/llm/providers/ollama/ollama.provider';
 import {
+  CheckGrammarMessage,
   ExtensionMessage,
+  ExtensionSettings,
+  HealthCheckMessage,
+  ListModelsMessage,
   MessageResponse,
   MessageType,
-  CheckGrammarMessage,
   RewriteTextMessage,
-  SaveSettingsMessage,
-  ListModelsMessage,
-  HealthCheckMessage,
-  ExtensionSettings
+  SaveSettingsMessage
 } from '../src/types/messaging';
+import { getStoredSettings, saveStoredSettings } from '../src/utils/storage';
 
 type MessageHandler<T extends ExtensionMessage = ExtensionMessage> = (
   message: T,
@@ -21,15 +21,6 @@ type MessageHandler<T extends ExtensionMessage = ExtensionMessage> = (
 ) => Promise<MessageResponse>;
 
 const messageHandlers: Record<MessageType, MessageHandler<any>> = {
-  GET_SETTINGS: async (_message, settings) => {
-    return { success: true, data: settings };
-  },
-
-  SAVE_SETTINGS: async (message: SaveSettingsMessage) => {
-    const updated = await saveStoredSettings(message.settings);
-    return { success: true, data: updated };
-  },
-
   CHECK_GRAMMAR: async (message: CheckGrammarMessage, settings, registry) => {
     if (!settings.enabled) {
       return { success: true, data: { suggestions: [] } };
@@ -37,71 +28,81 @@ const messageHandlers: Record<MessageType, MessageHandler<any>> = {
     const providerId = settings.activeProviderId;
     const provider = registry.getProvider(providerId);
     if (!provider) {
-      return { success: false, error: `Provider '${providerId}' not registered.` };
+      return { error: `Provider '${providerId}' not registered.`, success: false };
     }
     const config = settings.providerConfigs[providerId] || {
-      id: providerId,
-      name: provider.name,
       baseUrl: 'http://localhost:11434',
-      model: 'llama3.2'
+      id: providerId,
+      model: 'llama3.2',
+      name: provider.name
     };
     const result = await provider.checkGrammar(message.text, config);
-    return { success: true, data: result };
+    return { data: result, success: true };
   },
 
-  REWRITE_TEXT: async (message: RewriteTextMessage, settings, registry) => {
-    const providerId = settings.activeProviderId;
-    const provider = registry.getProvider(providerId);
-    if (!provider) {
-      return { success: false, error: `Provider '${providerId}' not registered.` };
-    }
-    const config = settings.providerConfigs[providerId] || {
-      id: providerId,
-      name: provider.name,
-      baseUrl: 'http://localhost:11434',
-      model: 'llama3.2'
-    };
-    const rewritten = await provider.rewriteText(
-      message.text,
-      { tone: message.tone, customPrompt: message.customPrompt },
-      config
-    );
-    return { success: true, data: rewritten };
-  },
-
-  LIST_MODELS: async (message: ListModelsMessage, settings, registry) => {
-    const providerId = message.providerId || settings.activeProviderId;
-    const provider = registry.getProvider(providerId);
-    if (!provider) {
-      return { success: false, error: `Provider '${providerId}' not registered.` };
-    }
-    const baseConfig = settings.providerConfigs[providerId] || {
-      id: providerId,
-      name: provider.name,
-      baseUrl: 'http://localhost:11434',
-      model: 'llama3.2'
-    };
-    const config = message.baseUrl ? { ...baseConfig, baseUrl: message.baseUrl } : baseConfig;
-    const models = await provider.listModels(config);
-    return { success: true, data: models };
+  GET_SETTINGS: async (_message, settings) => {
+    return { data: settings, success: true };
   },
 
   HEALTH_CHECK: async (message: HealthCheckMessage, settings, registry) => {
     const providerId = message.providerId || settings.activeProviderId;
     const provider = registry.getProvider(providerId);
     if (!provider) {
-      return { success: false, error: `Provider '${providerId}' not registered.` };
+      return { error: `Provider '${providerId}' not registered.`, success: false };
     }
     const baseConfig = settings.providerConfigs[providerId] || {
-      id: providerId,
-      name: provider.name,
       baseUrl: 'http://localhost:11434',
-      model: 'llama3.2'
+      id: providerId,
+      model: 'llama3.2',
+      name: provider.name
     };
     const config = message.baseUrl ? { ...baseConfig, baseUrl: message.baseUrl } : baseConfig;
     const health = await provider.healthCheck(config);
-    return { success: true, data: health };
-  }
+    return { data: health, success: true };
+  },
+
+  LIST_MODELS: async (message: ListModelsMessage, settings, registry) => {
+    const providerId = message.providerId || settings.activeProviderId;
+    const provider = registry.getProvider(providerId);
+    if (!provider) {
+      return { error: `Provider '${providerId}' not registered.`, success: false };
+    }
+    const baseConfig = settings.providerConfigs[providerId] || {
+      baseUrl: 'http://localhost:11434',
+      id: providerId,
+      model: 'llama3.2',
+      name: provider.name
+    };
+    const config = message.baseUrl ? { ...baseConfig, baseUrl: message.baseUrl } : baseConfig;
+    const models = await provider.listModels(config);
+    return { data: models, success: true };
+  },
+
+  REWRITE_TEXT: async (message: RewriteTextMessage, settings, registry) => {
+    const providerId = settings.activeProviderId;
+    const provider = registry.getProvider(providerId);
+    if (!provider) {
+      return { error: `Provider '${providerId}' not registered.`, success: false };
+    }
+    const config = settings.providerConfigs[providerId] || {
+      baseUrl: 'http://localhost:11434',
+      id: providerId,
+      model: 'llama3.2',
+      name: provider.name
+    };
+    const rewritten = await provider.rewriteText(
+      message.text,
+      { customPrompt: message.customPrompt, tone: message.tone },
+      config
+    );
+    return { data: rewritten, success: true };
+  },
+
+  SAVE_SETTINGS: async (message: SaveSettingsMessage) => {
+    const updated = await saveStoredSettings(message.settings);
+    return { data: updated, success: true };
+  },
+
 };
 
 export default defineBackground(() => {

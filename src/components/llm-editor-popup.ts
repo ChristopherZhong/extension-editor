@@ -1,12 +1,13 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { HealthCheckResult } from '../llm/types/health-check-result.interface';
 import { ExtensionSettings, MessageResponse } from '../types/messaging';
 
 @customElement('llm-editor-popup')
 export class LlmEditorPopup extends LitElement {
-  @state() private settings?: ExtensionSettings;
   @state() private backendStatus = 'Checking...';
   @state() private isBackendConnected = false;
+  @state() private settings?: ExtensionSettings;
 
   static styles = css`
     :host {
@@ -129,52 +130,6 @@ export class LlmEditorPopup extends LitElement {
     await this.checkHealth();
   }
 
-  private async loadSettings() {
-    try {
-      const res: MessageResponse<ExtensionSettings> = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
-      if (res && res.success && res.data) {
-        this.settings = res.data;
-      }
-    } catch (err) {
-      console.error('Failed to load settings in popup:', err);
-    }
-  }
-
-  private async checkHealth() {
-    try {
-      const res: MessageResponse = await chrome.runtime.sendMessage({ type: 'HEALTH_CHECK' });
-      if (res && res.success && res.data && res.data.isAvailable) {
-        this.isBackendConnected = true;
-        this.backendStatus = 'LLM Connected';
-      } else {
-        this.isBackendConnected = false;
-        this.backendStatus = 'LLM Unreachable';
-      }
-    } catch (err) {
-      this.isBackendConnected = false;
-      this.backendStatus = 'Connection Error';
-    }
-  }
-
-  private async toggleEnabled(e: Event) {
-    const checked = (e.target as HTMLInputElement).checked;
-    if (this.settings) {
-      this.settings = { ...this.settings, enabled: checked };
-      await chrome.runtime.sendMessage({
-        type: 'SAVE_SETTINGS',
-        settings: { enabled: checked }
-      });
-    }
-  }
-
-  private openOptionsPage() {
-    if (chrome.runtime.openOptionsPage) {
-      chrome.runtime.openOptionsPage();
-    } else {
-      window.open(chrome.runtime.getURL('options.html'));
-    }
-  }
-
   render() {
     return html`
       <div class="header">
@@ -207,5 +162,51 @@ export class LlmEditorPopup extends LitElement {
         ⚙️ Open Options & Settings
       </button>
     `;
+  }
+
+  private async checkHealth() {
+    try {
+      const res: MessageResponse<HealthCheckResult> = await chrome.runtime.sendMessage({ type: 'HEALTH_CHECK' });
+      if (res && res.success && res.data && res.data.isAvailable) {
+        this.isBackendConnected = true;
+        this.backendStatus = 'LLM Connected';
+      } else {
+        this.isBackendConnected = false;
+        this.backendStatus = 'LLM Unreachable';
+      }
+    } catch (err) {
+      this.isBackendConnected = false;
+      this.backendStatus = 'Connection Error';
+    }
+  }
+
+  private async loadSettings() {
+    try {
+      const res: MessageResponse<ExtensionSettings> = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
+      if (res && res.success && res.data) {
+        this.settings = res.data;
+      }
+    } catch (err) {
+      console.error('Failed to load settings in popup:', err);
+    }
+  }
+
+  private openOptionsPage() {
+    if (chrome.runtime.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    } else {
+      window.open(chrome.runtime.getURL('options.html'));
+    }
+  }
+
+  private async toggleEnabled(e: Event) {
+    const checked = (e.target as HTMLInputElement).checked;
+    if (this.settings) {
+      this.settings = { ...this.settings, enabled: checked };
+      await chrome.runtime.sendMessage({
+        type: 'SAVE_SETTINGS',
+        settings: { enabled: checked }
+      });
+    }
   }
 }

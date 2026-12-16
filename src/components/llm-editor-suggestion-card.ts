@@ -1,12 +1,29 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { Suggestion, ToneType } from '../types/llm';
+import { Suggestion } from '../llm/types/suggestion.interface';
+import { ToneType } from '../llm/types/tone-type';
+
+/** Renders one suggestion item; `onAccept` is invoked with the suggestion when Accept is clicked. */
+function renderSuggestion(suggestion: Suggestion, onAccept: (suggestion: Suggestion) => void) {
+  return html`
+    <div class="suggestion-item">
+      <div>
+        <span class="orig-text">${suggestion.original.text}</span>
+        <span class="sug-text">➔ ${suggestion.suggested.text}</span>
+      </div>
+      <div class="explanation">${suggestion.explanation}</div>
+      <div class="actions">
+        <button class="accept-btn" @click=${() => onAccept(suggestion)}>Accept</button>
+      </div>
+    </div>
+  `;
+}
 
 @customElement('llm-editor-suggestion-card')
 export class LlmEditorSuggestionCard extends LitElement {
-  @property({ type: Array }) suggestions: Suggestion[] = [];
   @property({ type: Boolean }) loading = false;
   @property({ type: String }) statusMessage = '';
+  @property({ type: Array }) suggestions: Suggestion[] = [];
 
   static styles = css`
     :host {
@@ -150,7 +167,7 @@ export class LlmEditorSuggestionCard extends LitElement {
           ${this.loading
             ? html`<div class="empty-state">Analyzing text with local LLM...</div>`
             : this.suggestions.length > 0
-              ? this.suggestions.map((s) => this._renderSuggestion(s))
+              ? this.suggestions.map((s) => renderSuggestion(s, (item) => this._accept(item)))
               : html`<div class="empty-state">${this.statusMessage || 'No grammar or spelling issues found!'}</div>`
           }
         </div>
@@ -164,21 +181,6 @@ export class LlmEditorSuggestionCard extends LitElement {
             <button class="tone-btn" @click=${() => this._applyTone('direct')}>Direct</button>
             <button class="tone-btn" @click=${() => this._applyTone('shorten')}>Shorten</button>
           </div>
-        </div>
-      </div>
-    `;
-  }
-
-  private _renderSuggestion(s: Suggestion) {
-    return html`
-      <div class="suggestion-item">
-        <div>
-          <span class="orig-text">${s.originalText}</span>
-          <span class="sug-text">➔ ${s.suggestedText}</span>
-        </div>
-        <div class="explanation">${s.explanation}</div>
-        <div class="actions">
-          <button class="accept-btn" @click=${() => this._accept(s)}>Accept</button>
         </div>
       </div>
     `;
