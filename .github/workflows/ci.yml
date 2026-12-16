@@ -30,6 +30,31 @@ jobs:
       - name: Build ${{ matrix.browser }} extension
         run: npm run build:${{ matrix.browser }}
 
+  ci-success:
+    name: All CI checks passed
+    if: always()
+    needs: [build, compile-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all jobs passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: |
+          echo "$NEEDS"
+          IFS=',' read -ra results <<<"$RESULTS" || true
+          if [ ${#results[@]} -eq 0 ]; then
+            echo "No needed job results reported" >&2
+            exit 1
+          fi
+          for result in "${results[@]}"; do
+            if [ "$result" != "success" ]; then
+              echo "A needed job reported: $result" >&2
+              exit 1
+            fi
+          done
+          echo "All needed jobs succeeded."
+
   compile-test:
     name: Compile and test
     runs-on: ubuntu-latest
