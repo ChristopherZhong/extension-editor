@@ -16,6 +16,12 @@ const TONE_PROMPT_MAP: Record<ToneType, string> = {
   shorten: 'Shorten the text aggressively while keeping the main point.'
 };
 
+/** Returns the configured Ollama base URL with any trailing slashes removed. */
+function getBaseUrl(config: ProviderConfig): string {
+  const rawUrl = config.baseUrl || 'http://localhost:11434';
+  return rawUrl.replace(/\/+$/, '');
+}
+
 export class OllamaProvider implements LLMProvider {
   public readonly id = 'ollama';
   public readonly name = 'Ollama (Local LLM)';
@@ -25,7 +31,7 @@ export class OllamaProvider implements LLMProvider {
       return { suggestions: [] };
     }
 
-    const baseUrl = this.getBaseUrl(config);
+    const baseUrl = getBaseUrl(config);
     const model = config.model || 'llama3.2';
 
     const systemPrompt = `You are a strict, precise grammar and spelling checker.
@@ -77,7 +83,7 @@ If no errors are found, return: { "suggestions": [] }`;
 
   public async healthCheck(config: ProviderConfig): Promise<HealthCheckResult> {
     try {
-      const baseUrl = this.getBaseUrl(config);
+      const baseUrl = getBaseUrl(config);
       const response = await fetch(`${baseUrl}/api/tags`, { method: 'GET' });
       if (response.ok) {
         return { isAvailable: true, message: 'Ollama service is reachable.' };
@@ -90,7 +96,7 @@ If no errors are found, return: { "suggestions": [] }`;
 
   public async listModels(config: ProviderConfig): Promise<string[]> {
     try {
-      const baseUrl = this.getBaseUrl(config);
+      const baseUrl = getBaseUrl(config);
       const response = await fetch(`${baseUrl}/api/tags`);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -107,7 +113,7 @@ If no errors are found, return: { "suggestions": [] }`;
   }
 
   public async rewriteText(text: string, options: RewriteOptions, config: ProviderConfig): Promise<string> {
-    const baseUrl = this.getBaseUrl(config);
+    const baseUrl = getBaseUrl(config);
     const model = config.model || 'llama3.2';
 
     let promptGoal = 'Rewrite and improve the text for overall clarity and quality.';
@@ -143,10 +149,5 @@ If no errors are found, return: { "suggestions": [] }`;
       console.error('Ollama rewriteText error:', error);
       throw error;
     }
-  }
-
-  private getBaseUrl(config: ProviderConfig): string {
-    const rawUrl = config.baseUrl || 'http://localhost:11434';
-    return rawUrl.replace(/\/+$/, '');
   }
 }
