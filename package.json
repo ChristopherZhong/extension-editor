@@ -15,14 +15,12 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:release-notes": "node scripts/check-release-notes.mjs",
     "prepare": "husky"
   },
   "dependencies": {
     "lit": "^3.3.3",
     "webextension-polyfill": "^0.12.0"
-  },
-  "overrides": {
-    "conventional-changelog-conventionalcommits": "^8.0.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
