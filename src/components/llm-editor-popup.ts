@@ -130,6 +130,40 @@ export class LlmEditorPopup extends LitElement {
     await this.checkHealth();
   }
 
+  render() {
+    return html`
+      <div class="header">
+        <div class="title">
+          <span>✨</span> Local LLM Editor
+        </div>
+      </div>
+
+      <div class="status-row">
+        <span>Backend Status</span>
+        <span>
+          <span class="status-indicator ${this.isBackendConnected ? 'online' : 'offline'}"></span>
+          ${this.backendStatus}
+        </span>
+      </div>
+
+      <div class="toggle-container">
+        <span>Enable Assistant</span>
+        <label class="switch">
+          <input
+            type="checkbox"
+            .checked=${this.settings?.enabled ?? true}
+            @change=${this.toggleEnabled}
+          />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button class="btn" @click=${this.openOptionsPage}>
+        ⚙️ Open Options & Settings
+      </button>
+    `;
+  }
+
   private async checkHealth() {
     try {
       const res: MessageResponse<HealthCheckResult> = await chrome.runtime.sendMessage({ type: 'HEALTH_CHECK' });
@@ -174,39 +208,5 @@ export class LlmEditorPopup extends LitElement {
         settings: { enabled: checked }
       });
     }
-  }
-
-  render() {
-    return html`
-      <div class="header">
-        <div class="title">
-          <span>✨</span> Local LLM Editor
-        </div>
-      </div>
-
-      <div class="status-row">
-        <span>Backend Status</span>
-        <span>
-          <span class="status-indicator ${this.isBackendConnected ? 'online' : 'offline'}"></span>
-          ${this.backendStatus}
-        </span>
-      </div>
-
-      <div class="toggle-container">
-        <span>Enable Assistant</span>
-        <label class="switch">
-          <input
-            type="checkbox"
-            .checked=${this.settings?.enabled ?? true}
-            @change=${this.toggleEnabled}
-          />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <button class="btn" @click=${this.openOptionsPage}>
-        ⚙️ Open Options & Settings
-      </button>
-    `;
   }
 }

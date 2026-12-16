@@ -75,11 +75,6 @@ If no errors are found, return: { "suggestions": [] }`;
     }
   }
 
-  private getBaseUrl(config: ProviderConfig): string {
-    const rawUrl = config.baseUrl || 'http://localhost:11434';
-    return rawUrl.replace(/\/+$/, '');
-  }
-
   public async healthCheck(config: ProviderConfig): Promise<HealthCheckResult> {
     try {
       const baseUrl = this.getBaseUrl(config);
@@ -148,5 +143,10 @@ If no errors are found, return: { "suggestions": [] }`;
       console.error('Ollama rewriteText error:', error);
       throw error;
     }
+  }
+
+  private getBaseUrl(config: ProviderConfig): string {
+    const rawUrl = config.baseUrl || 'http://localhost:11434';
+    return rawUrl.replace(/\/+$/, '');
   }
 }

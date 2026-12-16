@@ -126,6 +126,63 @@ export class LlmEditorOptions extends LitElement {
     await this.fetchModels();
   }
 
+  render() {
+    return html`
+      <h1>Extension Settings</h1>
+      <p class="sub">Configure local LLM provider, models, and custom writing instructions.</p>
+
+      <div class="form-group">
+        <label>LLM Provider Strategy</label>
+        <select .value=${this.activeProviderId} @change=${(e: Event) => this.activeProviderId = (e.target as HTMLSelectElement).value}>
+          <option value="ollama">Ollama (Local)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Ollama Server Base URL</label>
+        <input
+          type="text"
+          .value=${this.baseUrl}
+          @input=${(e: Event) => this.baseUrl = (e.target as HTMLInputElement).value}
+          placeholder="http://localhost:11434"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Active Model</label>
+        <select .value=${this.selectedModel} @change=${(e: Event) => this.selectedModel = (e.target as HTMLSelectElement).value}>
+          ${this.availableModels.length > 0
+            ? this.availableModels.map((m) => html`<option value=${m} ?selected=${m === this.selectedModel}>${m}</option>`)
+            : html`<option value=${this.selectedModel}>${this.selectedModel}</option>`}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Custom System Prompt / Directives</label>
+        <textarea
+          .value=${this.customPrompt}
+          @input=${(e: Event) => this.customPrompt = (e.target as HTMLTextAreaElement).value}
+          placeholder="e.g. Prefer British English spelling, maintain formal tone..."
+        ></textarea>
+      </div>
+
+      ${this.healthStatus ? html`
+        <div class="status-badge ${this.healthSuccess ? 'success' : 'error'}">
+          ${this.healthStatus}
+        </div>
+      ` : ''}
+
+      <div class="btn-row">
+        <button class="btn btn-primary" @click=${this.saveSettings} ?disabled=${this.isSaving}>
+          ${this.isSaving ? 'Saving...' : 'Save Settings'}
+        </button>
+        <button class="btn btn-secondary" @click=${this.testConnection}>
+          Test Connection
+        </button>
+      </div>
+    `;
+  }
+
   private async fetchModels() {
     try {
       const res: MessageResponse<string[]> = await chrome.runtime.sendMessage({
@@ -208,62 +265,5 @@ export class LlmEditorOptions extends LitElement {
       this.healthSuccess = false;
       this.healthStatus = 'Connection failed.';
     }
-  }
-
-  render() {
-    return html`
-      <h1>Extension Settings</h1>
-      <p class="sub">Configure local LLM provider, models, and custom writing instructions.</p>
-
-      <div class="form-group">
-        <label>LLM Provider Strategy</label>
-        <select .value=${this.activeProviderId} @change=${(e: Event) => this.activeProviderId = (e.target as HTMLSelectElement).value}>
-          <option value="ollama">Ollama (Local)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Ollama Server Base URL</label>
-        <input
-          type="text"
-          .value=${this.baseUrl}
-          @input=${(e: Event) => this.baseUrl = (e.target as HTMLInputElement).value}
-          placeholder="http://localhost:11434"
-        />
-      </div>
-
-      <div class="form-group">
-        <label>Active Model</label>
-        <select .value=${this.selectedModel} @change=${(e: Event) => this.selectedModel = (e.target as HTMLSelectElement).value}>
-          ${this.availableModels.length > 0
-            ? this.availableModels.map((m) => html`<option value=${m} ?selected=${m === this.selectedModel}>${m}</option>`)
-            : html`<option value=${this.selectedModel}>${this.selectedModel}</option>`}
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Custom System Prompt / Directives</label>
-        <textarea
-          .value=${this.customPrompt}
-          @input=${(e: Event) => this.customPrompt = (e.target as HTMLTextAreaElement).value}
-          placeholder="e.g. Prefer British English spelling, maintain formal tone..."
-        ></textarea>
-      </div>
-
-      ${this.healthStatus ? html`
-        <div class="status-badge ${this.healthSuccess ? 'success' : 'error'}">
-          ${this.healthStatus}
-        </div>
-      ` : ''}
-
-      <div class="btn-row">
-        <button class="btn btn-primary" @click=${this.saveSettings} ?disabled=${this.isSaving}>
-          ${this.isSaving ? 'Saving...' : 'Save Settings'}
-        </button>
-        <button class="btn btn-secondary" @click=${this.testConnection}>
-          Test Connection
-        </button>
-      </div>
-    `;
   }
 }
