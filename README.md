@@ -13,6 +13,55 @@ npm run compile        # typecheck
 npm test               # unit tests (fetch mocked; *.test.ts sits beside the code)
 ```
 
+## Adding it to your browser
+
+The extension isn't published to browser stores yet, so load a local
+build unpacked. Chromium browsers (Opera, Chrome, Edge, Brave) use
+the MV3 build; Firefox uses the MV2 build.
+
+### Opera
+
+1. Build the extension:
+
+   ```sh
+   npm run build:chrome   # writes .output/chrome-mv3/
+   ```
+
+2. In Opera, go to `opera://extensions` (or Menu → Extensions → Manage extensions).
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the `chrome-mv3` folder inside
+   `.output` — the folder containing `manifest.json`; select the folder
+   itself, not a file inside it.
+5. Keep that folder in place: Opera loads the extension from there on
+   every start. To update, rebuild (step 1) and click **Reload** on the
+   extension's card in `opera://extensions`. Unpacked extensions don't
+   update automatically.
+6. Open the extension's **Options** (from its card, or right-click its
+   toolbar icon → Options) and set the Ollama server Base URL if Ollama
+   isn't running at the default `http://localhost:11434` (see the Docker
+   Compose section below to run one).
+
+For a development loop, `npm run dev:chrome` rebuilds
+`.output/chrome-mv3/` on every change — click **Reload** on the
+extension's card after edits to pick them up in Opera.
+
+### Chrome, Edge, Brave
+
+Same MV3 build and **Load unpacked** flow: go to `chrome://extensions`
+(`edge://extensions` / `brave://extensions`), enable **Developer mode**,
+click **Load unpacked**, and select `.output/chrome-mv3`.
+
+### Firefox
+
+```sh
+npm run build:firefox   # writes .output/firefox-mv2/
+```
+
+Go to `about:debugging#/runtime/this-firefox` → **Load Temporary
+Add-on…** → select `.output/firefox-mv2/manifest.json`. Temporary
+add-ons are removed when Firefox restarts; repeat after a restart or
+rebuild.
+
 ## Real smoke testing with Docker Compose
 
 To test against a real Ollama + model without installing Ollama on
