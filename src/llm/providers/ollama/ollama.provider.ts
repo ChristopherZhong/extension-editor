@@ -1,9 +1,9 @@
-import { GrammarCheckResult } from '../types/grammar-check-result.interface';
-import { HealthCheckResult } from '../types/health-check-result.interface';
-import { LLMProvider } from '../types/llm-provider.interface';
-import { ProviderConfig } from '../types/provider-config.interface';
-import { RewriteOptions } from '../types/rewrite-options.interface';
-import { ToneType } from '../types/tone-type';
+import { GrammarCheckResult } from '../../types/grammar-check-result.interface';
+import { HealthCheckResult } from '../../types/health-check-result.interface';
+import { LLMProvider } from '../../types/llm-provider.interface';
+import { ProviderConfig } from '../../types/provider-config.interface';
+import { RewriteOptions } from '../../types/rewrite-options.interface';
+import { ToneType } from '../../types/tone-type';
 import { parseOllamaGrammarResponse } from './ollama-grammar-response.parser';
 
 const TONE_PROMPT_MAP: Record<ToneType, string> = {

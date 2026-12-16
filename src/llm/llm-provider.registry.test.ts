@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { LLMProviderRegistry } from './llm-provider.registry';
-import { OllamaProvider } from './providers/ollama.provider';
+import { OllamaProvider } from './providers/ollama/ollama.provider';
 
 describe('LLMProviderRegistry', () => {
   beforeEach(() => {

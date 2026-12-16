@@ -1,5 +1,5 @@
-import { GrammarCheckResult } from '../types/grammar-check-result.interface';
-import { Suggestion } from '../types/suggestion.interface';
+import { GrammarCheckResult } from '../../types/grammar-check-result.interface';
+import { Suggestion } from '../../types/suggestion.interface';
 
 const SUGGESTION_CATEGORIES: Suggestion['category'][] = ['clarity', 'grammar', 'spelling', 'style'];
 

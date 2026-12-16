@@ -1,6 +1,6 @@
 import { defineBackground } from 'wxt/utils/define-background';
 import { LLMProviderRegistry } from '../src/llm/llm-provider.registry';
-import { OllamaProvider } from '../src/llm/providers/ollama.provider';
+import { OllamaProvider } from '../src/llm/providers/ollama/ollama.provider';
 import {
   CheckGrammarMessage,
   ExtensionMessage,

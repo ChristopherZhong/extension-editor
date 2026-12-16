@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { OllamaProvider } from './ollama.provider';
-import { ProviderConfig } from '../types/provider-config.interface';
+import { ProviderConfig } from '../../types/provider-config.interface';
 
 describe('OllamaProvider', () => {
   it('healthCheck returns reachable status when API responds 200', async () => {
