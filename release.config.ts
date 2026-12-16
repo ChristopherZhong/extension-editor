@@ -6,7 +6,11 @@ export default {
     [
       '@semantic-release/commit-analyzer',
       {
-        preset: 'conventionalcommits'
+        preset: 'conventionalcommits',
+        releaseRules: [
+          { release: 'patch', scope: 'deps', type: 'chore' },
+          { release: 'patch', type: 'refactor' }
+        ]
       }
     ],
     [
